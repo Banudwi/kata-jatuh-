@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Kata Jatuh — Tangkap Huruf, Susun Kata</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    background: #0f1226;
+    background-image: radial-gradient(circle at 20% 10%, #2a2f6b 0%, transparent 45%), radial-gradient(circle at 85% 20%, #5b2a6b 0%, transparent 40%), linear-gradient(180deg, #14173a 0%, #0f1226 100%);
+    color: #fff; min-height: 100vh; display: flex; justify-content: center; padding: 12px;
+  }
+  .wrap { width: 100%; max-width: 520px; }
+  header { text-align: center; padding: 10px 4px 8px; }
+  h1 { font-size: 34px; letter-spacing: 2px; line-height: 1; }
+  h1 .a { color: #ffd166; } h1 .b { color: #7ee0ff; }
+  .tag { color: #c9cbe8; font-size: 14px; margin-top: 6px; }
+  .hud { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin: 10px 0 8px; }
+  .stat { background: #1d2148; border: 1px solid #343a75; border-radius: 12px; padding: 8px 6px; text-align: center; }
+  .stat .lbl { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: #9aa0d6; }
+  .stat .val { font-size: 20px; font-weight: 800; margin-top: 2px; }
+  .stat .val.lives { color: #ff6b81; letter-spacing: 2px; }
+  .stat .val.combo { color: #ffd166; }
+  .wordbox { background: #ffffff; color: #14173a; border-radius: 16px; padding: 12px 12px 14px; text-align: center; }
+  .cat { display: inline-block; background: #eef2ff; border: 1px solid #c7d2fe; color: #3730a3; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 999px; }
+  .cat b { color: #111827; }
+  #blanks { display: flex; gap: 6px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+  .blank { width: 38px; height: 46px; border: 2px solid #cbd5e1; border-bottom: 4px solid #94a3b8; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 26px; font-weight: 900; background: #f8fafc; }
+  .blank.next { border-color: #f59e0b; background: #fffbeb; animation: pulse 0.9s infinite; }
+  .blank.done { border-color: #22c55e; background: #dcfce7; color: #166534; }
+  @keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+  .need { margin-top: 8px; font-size: 14px; color: #475569; }
+  .need b { color: #b45309; font-size: 18px; }
+  #msg { min-height: 24px; text-align: center; font-weight: 800; font-size: 15px; margin: 6px 0; }
+  #msg.good { color: #4ade80; } #msg.bad { color: #fb7185; } #msg.info { color: #7ee0ff; }
+  .stage { position: relative; border-radius: 16px; overflow: hidden; border: 1px solid #343a75; background: #0b1030; }
+  canvas { display: block; width: 100%; height: 480px; touch-action: none; cursor: pointer; }
+  .controls { display: flex; gap: 8px; margin-top: 10px; }
+  button { flex: 1; border: 0; border-radius: 12px; padding: 12px 8px; font-size: 15px; font-weight: 800; cursor: pointer; color: #111827; background: #e5e7eb; }
+  button.primary { background: #ffd166; } button.go { background: #22c55e; color: #fff; } button.danger { background: #ff6b81; color: #fff; }
+  button:active { transform: scale(0.97); }
+  .hint { text-align: center; color: #9aa0d6; font-size: 13px; margin-top: 10px; line-height: 1.5; }
+  .overlay { position: absolute; inset: 0; background: rgba(8,10,30,0.92); display: flex; align-items: center; justify-content: center; padding: 18px; z-index: 5; }
+  .overlay.hidden { display: none; }
+  .panel { background: #fff; color: #14173a; border-radius: 18px; padding: 20px; width: 100%; max-width: 430px; text-align: center; max-height: 92%; overflow-y: auto; }
+  .panel h2 { font-size: 26px; margin-bottom: 6px; }
+  .panel p { font-size: 14px; line-height: 1.6; color: #334155; margin: 8px 0; }
+  .panel .rules { text-align: left; background: #f1f5f9; border-radius: 12px; padding: 12px 14px; font-size: 14px; line-height: 1.7; margin: 10px 0; }
+  .modebtn { display: block; width: 100%; margin: 8px 0; padding: 14px; font-size: 16px; }
+  .bigscore { font-size: 44px; font-weight: 900; color: #16a34a; }
+  .statsgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0; }
+  .statsgrid div { background: #f1f5f9; border-radius: 10px; padding: 10px; font-size: 13px; }
+  .statsgrid b { display: block; font-size: 20px; }
+  @media (max-width: 420px) { h1 { font-size: 28px; } .blank { width: 32px; height: 40px; font-size: 22px; } canvas { height: 440px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span class="a">KATA</span> <span class="b">JATUH</span></h1>
+    <div class="tag">Tangkap huruf, susun kata. Bukan tebak-tebakan biasa.</div>
+  </header>
+
+  <div class="hud">
+    <div class="stat"><div class="lbl">Skor</div><div class="val" id="score">0</div></div>
+    <div class="stat"><div class="lbl">Nyawa</div><div class="val lives" id="lives">♥♥♥</div></div>
+    <div class="stat"><div class="lbl">Level</div><div class="val" id="level">1</div></div>
+    <div class="stat"><div class="lbl">Kombo</div><div class="val combo" id="combo">x0</div></div>
+    <div class="stat"><div class="lbl">Kata Selesai</div><div class="val" id="wordsDone">0</div></div>
+    <div class="stat"><div class="lbl">Waktu</div><div class="val" id="time">—</div></div>
+  </div>
+
+  <div class="wordbox">
+    <span class="cat">Kategori: <b id="category">—</b></span>
+    <div id="blanks"></div>
+    <div class="need">Huruf berikutnya yang dicari: <b id="nextLetter">—</b></div>
+  </div>
+
+  <div id="msg" class="info">Pilih mode di bawah untuk mulai.</div>
+
+  <div class="stage" id="stage">
+    <canvas id="game" width="520" height="480"></canvas>
+
+    <div class="overlay" id="startOverlay">
+      <div class="panel">
+        <h2>🎮 Cara Main</h2>
+        <p>Huruf jatuh dari langit. Tangkap <b>huruf berikutnya</b> yang dibutuhkan untuk mengeja kata di atas, secara berurutan.</p>
+        <div class="rules">
+          ✅ Tangkap huruf benar: <b>+10 poin</b>, kombo naik<br>
+          ❌ Tangkap huruf salah: <b>-5 poin</b>, kombo hilang<br>
+          💔 Huruf benar yang lolos jatuh: <b>-1 nyawa</b><br>
+          ⭐ Selesaikan 1 kata: <b>+25 bonus</b><br>
+          ❤️ Selesaikan 3 kata: <b>+1 nyawa</b> (maks 3)<br>
+          🚀 Tiap 100 poin: <b>level naik</b>, huruf jatuh lebih cepat dan kata makin panjang
+        </div>
+        <p><b>Kontrol:</b> geser jari / gerakkan mouse, atau tombol ← → / A D. P = jeda, M = suara.</p>
+        <button class="primary modebtn" id="btnTimed">⏱️ Mode 60 Detik — kejar skor!</button>
+        <button class="go modebtn" id="btnRelax">🌿 Mode Santai — tanpa timer</button>
+        <p style="font-size:12px;color:#64748b">Skor terbaik sesi ini: <b id="bestStart">0</b></p>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="pauseOverlay">
+      <div class="panel">
+        <h2>⏸️ Jeda</h2>
+        <p>Istirahat dulu. Kata-katanya menunggu.</p>
+        <button class="primary modebtn" id="btnResume">▶ Lanjut Main</button>
+        <button class="modebtn" id="btnRestartPause">↺ Mulai dari Awal</button>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="overOverlay">
+      <div class="panel">
+        <h2>🏁 Permainan Selesai!</h2>
+        <div class="bigscore" id="finalScore">0</div>
+        <div id="overReason" style="color:#475569;font-size:14px"></div>
+        <div class="statsgrid">
+          <div>Kata selesai<b id="finalWords">0</b></div>
+          <div>Akurasi<b id="finalAcc">100%</b></div>
+          <div>Level tertinggi<b id="finalLevel">1</b></div>
+          <div>Skor terbaik<b id="finalBest">0</b></div>
+        </div>
+        <button class="go modebtn" id="btnAgain">↺ Main Lagi</button>
+        <button class="modebtn" id="btnMenu">🏠 Menu Utama</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button id="btnPause">⏸ Jeda</button>
+    <button id="btnSound">🔊 Suara: Nyala</button>
+    <button id="btnRestart">↺ Ulangi</button>
+  </div>
+  <div class="hint">Geser keranjang dengan jari atau mouse. Di keyboard: ← → atau A / D untuk bergerak, P untuk jeda, M untuk suara. Game ini berjalan offline, cukup buka file ini.</div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var WORDS = [
+    ["KUCING","Hewan"],["ANJING","Hewan"],["BURUNG","Hewan"],["GAJAH","Hewan"],["SINGA","Hewan"],
+    ["HARIMAU","Hewan"],["BEBEK","Hewan"],["KAMBING","Hewan"],["MONYET","Hewan"],["TUPAI","Hewan"],
+    ["PANDA","Hewan"],["KOALA","Hewan"],["ELANG","Hewan"],["MERPATI","Hewan"],["KATAK","Hewan"],
+    ["KANCIL","Hewan"],["BERUANG","Hewan"],["KUDA","Hewan"],["RUSA","Hewan"],["ULAR","Hewan"],
+    ["APEL","Buah"],["PISANG","Buah"],["MANGGA","Buah"],["JERUK","Buah"],["ANGGUR","Buah"],
+    ["MELON","Buah"],["NANAS","Buah"],["DELIMA","Buah"],["PEPAYA","Buah"],["DURIAN","Buah"],
+    ["SALAK","Buah"],["KELAPA","Buah"],["ALPUKAT","Buah"],["JAMBU","Buah"],["MANGGIS","Buah"],
+    ["SAWO","Buah"],["NANGKA","Buah"],["DUKU","Buah"],
+    ["PINTU","Benda Rumah"],["RUMAH","Benda Rumah"],["KURSI","Benda Rumah"],["LAMPU","Benda Rumah"],["DAPUR","Benda Rumah"],
+    ["KAMAR","Benda Rumah"],["PENSIL","Benda Rumah"],["KERTAS","Benda Rumah"],["PISAU","Benda Rumah"],["GARPU","Benda Rumah"],
+    ["GELAS","Benda Rumah"],["BOTOL","Benda Rumah"],["CELANA","Benda Rumah"],["SEPATU","Benda Rumah"],["SANDAL","Benda Rumah"],
+    ["CERMIN","Benda Rumah"],["BANTAL","Benda Rumah"],["SELIMUT","Benda Rumah"],["GULING","Benda Rumah"],["KOMPOR","Benda Rumah"],["KULKAS","Benda Rumah"],
+    ["MERAH","Warna"],["HIJAU","Warna"],["PUTIH","Warna"],["HITAM","Warna"],["KUNING","Warna"],
+    ["BIRU","Warna"],["UNGU","Warna"],["COKELAT","Warna"],["JINGGA","Warna"],["PINK","Warna"],
+    ["CERIA","Sifat"],["CERAH","Sifat"],["GELAP","Sifat"],["BESAR","Sifat"],["KECIL","Sifat"],
+    ["CEPAT","Sifat"],["LAMBAT","Sifat"],["LEMAH","Sifat"],["PINTAR","Sifat"],["BODOH","Sifat"],
+    ["RAJIN","Sifat"],["MALAS","Sifat"],["JUJUR","Sifat"],["JAHAT","Sifat"],["BENAR","Sifat"],
+    ["SALAH","Sifat"],["MUDAH","Sifat"],["SULIT","Sifat"],["RAMAH","Sifat"],["SENANG","Sifat"],
+    ["PAGI","Waktu"],["SIANG","Waktu"],["MALAM","Waktu"],["SENIN","Waktu"],["KAMIS","Waktu"],
+    ["JUMAT","Waktu"],["SABTU","Waktu"],["TAHUN","Waktu"],["MENIT","Waktu"],["DETIK","Waktu"],["WAKTU","Waktu"],["BULAN","Waktu"],
+    ["HUTAN","Alam"],["TAMAN","Alam"],["POHON","Alam"],["BUNGA","Alam"],["PASIR","Alam"],
+    ["DANAU","Alam"],["PULAU","Alam"],["GUNUNG","Alam"],["SUNGAI","Alam"],["PANTAI","Alam"],
+    ["HUJAN","Alam"],["SALJU","Alam"],["ANGIN","Alam"],["BINTANG","Alam"],["LANGIT","Alam"],
+    ["UDARA","Alam"],["TANAH","Alam"],["BATU","Alam"],["DAUN","Alam"],["LAUT","Alam"],
+    ["NASI","Makanan"],["ROTI","Makanan"],["SUSU","Makanan"],["KOPI","Makanan"],["GULA","Makanan"],
+    ["GARAM","Makanan"],["SAYUR","Makanan"],["PEDAS","Makanan"],["MANIS","Makanan"],["PAHIT","Makanan"],["TELUR","Makanan"],["DAGING","Makanan"]
+  ];
+
+  var canvas = document.getElementById('game');
+  var ctx = canvas.getContext('2d');
+  var W = canvas.width, H = canvas.height;
+  var el = function (id) { return document.getElementById(id); };
+
+  var state = 'start'; // start | playing | paused | over
+  var mode = 'timed';
+  var score = 0, lives = 3, level = 1, combo = 0, wordsDone = 0;
+  var correctCatches = 0, wrongCatches = 0, missedCorrect = 0;
+  var timeLeft = 60, timeAcc = 0;
+  var best = 0;
+  try { best = parseInt(localStorage.getItem('kataJatuhBest') || '0', 10) || 0; } catch (e) { best = 0; }
+  el('bestStart').textContent = best;
+
+  var catcher = { x: W / 2 - 48, w: 96, h: 22, y: H - 34, targetX: null };
+  var letters = [];
+  var spawnAcc = 0;
+  var keys = {};
+  var soundOn = true;
+  var audioCtx = null;
+  var currentWord = '', currentCat = '', pos = 0, usedWords = [];
+  var flash = 0, flashColor = '';
+  var shake = 0;
+
+  function beep(freq, dur, type) {
+    if (!soundOn) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || 'sine'; o.frequency.value = freq;
+      g.gain.setValueAtTime(0.12, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+  function sCorrect() { beep(880, 0.12, 'sine'); setTimeout(function () { beep(1174, 0.12, 'sine'); }, 70); }
+  function sWrong() { beep(160, 0.2, 'sawtooth'); }
+  function sLevel() { beep(660, 0.1, 'sine'); setTimeout(function () { beep(880, 0.1, 'sine'); }, 80); setTimeout(function () { beep(1108, 0.16, 'sine'); }, 160); }
+  function sOver() { beep(392, 0.2, 'sine'); setTimeout(function () { beep(311, 0.2, 'sine'); }, 180); setTimeout(function () { beep(233, 0.35, 'sine'); }, 360); }
+
+  function showMsg(text, kind) {
+    var m = el('msg'); m.textContent = text; m.className = kind || 'info';
+  }
+  function updateHUD() {
+    el('score').textContent = score;
+    el('lives').textContent = '♥'.repeat(Math.max(0, lives)) + '♡'.repeat(Math.max(0, 3 - lives));
+    el('level').textContent = level;
+    el('combo').textContent = 'x' + combo;
+    el('wordsDone').textContent = wordsDone;
+    el('time').textContent = mode === 'timed' ? Math.ceil(timeLeft) + ' dtk' : '∞';
+  }
+  function renderBlanks() {
+    var box = el('blanks'); box.innerHTML = '';
+    el('category').textContent = currentCat || '—';
+    for (var i = 0; i < currentWord.length; i++) {
+      var d = document.createElement('div');
+      d.className = 'blank' + (i < pos ? ' done' : (i === pos ? ' next' : ''));
+      d.textContent = i < pos ? currentWord[i] : '';
+      box.appendChild(d);
+    }
+    el('nextLetter').textContent = pos < currentWord.length ? currentWord[pos] : '—';
+  }
+  function pickWord() {
+    var minLen = level <= 1 ? 4 : level === 2 ? 5 : level === 3 ? 5 : 6;
+    var maxLen = level <= 1 ? 5 : level === 2 ? 5 : level === 3 ? 6 : 7;
+    var pool = WORDS.filter(function (w) {
+      return w[0].length >= minLen && w[0].length <= maxLen && usedWords.indexOf(w[0]) === -1;
+    });
+    if (pool.length === 0) { usedWords = []; pool = WORDS.filter(function (w) { return w[0].length >= minLen && w[0].length <= maxLen; }); }
+    if (pool.length === 0) pool = WORDS.slice();
+    var pick = pool[Math.floor(Math.random() * pool.length)];
+    currentWord = pick[0]; currentCat = pick[1]; pos = 0;
+    usedWords.push(currentWord);
+    renderBlanks();
+  }
+  function levelCheck() {
+    var nl = Math.floor(score / 100) + 1;
+    if (nl > level) { level = nl; sLevel(); showMsg('🚀 Level ' + level + '! Huruf jatuh lebih cepat, kata makin panjang.', 'info'); }
+  }
+  function spawnLetter() {
+    var needed = currentWord[pos];
+    var hasNeeded = letters.some(function (l) { return l.ch === needed; });
+    var ch;
+    if (!hasNeeded || Math.random() < 0.45) {
+      ch = needed;
+    } else {
+      var alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      ch = alphabet[Math.floor(Math.random() * alphabet.length)];
+      if (ch === needed && Math.random() < 0.8) ch = alphabet[(alphabet.indexOf(ch) + 3) % 26];
+    }
+    var speed = 115 + level * 24 + Math.random() * 35;
+    letters.push({ x: 24 + Math.random() * (W - 48), y: -24, ch: ch, vy: speed, r: 20 });
+  }
+  function resetGame(m) {
+    mode = m; score = 0; lives = 3; level = 1; combo = 0; wordsDone = 0;
+    correctCatches = 0; wrongCatches = 0; missedCorrect = 0;
+    timeLeft = 60; timeAcc = 0; letters = []; spawnAcc = 0; usedWords = [];
+    catcher.x = W / 2 - 48; catcher.targetX = null;
+    pickWord(); updateHUD();
+    showMsg(mode === 'timed' ? 'Mode 60 Detik! Tangkap huruf ' + currentWord[pos] + ' dulu.' : 'Mode Santai! Tangkap huruf ' + currentWord[pos] + ' dulu.', 'info');
+  }
+  function startGame(m) {
+    resetGame(m); state = 'playing';
+    el('startOverlay').classList.add('hidden');
+    el('pauseOverlay').classList.add('hidden');
+    el('overOverlay').classList.add('hidden');
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function gameOver(reason) {
+    state = 'over';
+    if (score > best) { best = score; try { localStorage.setItem('kataJatuhBest', String(best)); } catch (e) {} }
+    el('finalScore').textContent = score;
+    el('overReason').textContent = reason;
+    el('finalWords').textContent = wordsDone;
+    var total = correctCatches + wrongCatches;
+    el('finalAcc').textContent = total === 0 ? '100%' : Math.round(correctCatches / total * 100) + '%';
+    el('finalLevel').textContent = level;
+    el('finalBest').textContent = best;
+    el('bestStart').textContent = best;
+    el('overOverlay').classList.remove('hidden');
+    sOver();
+  }
+  function pauseGame() {
+    if (state !== 'playing') return;
+    state = 'paused'; el('pauseOverlay').classList.remove('hidden');
+  }
+  function resumeGame() {
+    if (state !== 'paused') return;
+    state = 'playing'; el('pauseOverlay').classList.add('hidden');
+  }
+  function catchLetter(l) {
+    var needed = currentWord[pos];
+    if (l.ch === needed) {
+      correctCatches++; combo++;
+      var bonus = combo > 1 ? Math.min(10, (combo - 1) * 2) : 0;
+      score += 10 + bonus;
+      pos++;
+      flash = 0.25; flashColor = 'rgba(34,197,94,0.35)';
+      showMsg('✅ Benar! +' + (10 + bonus) + (bonus ? ' (kombo x' + combo + ')' : ''), 'good');
+      sCorrect();
+      if (pos >= currentWord.length) {
+        score += 25; wordsDone++;
+        showMsg('⭐ Kata "' + currentWord + '" selesai! +25 bonus.', 'good');
+        if (wordsDone % 3 === 0 && lives < 3) { lives++; showMsg('❤️ Bonus 3 kata: +1 nyawa!', 'good'); }
+        pickWord();
+      }
+      renderBlanks(); levelCheck(); updateHUD();
+    } else {
+      wrongCatches++; combo = 0; score = Math.max(0, score - 5);
+      shake = 8; flash = 0.25; flashColor = 'rgba(239,68,68,0.35)';
+      showMsg('❌ Salah! Itu huruf ' + l.ch + ', yang dicari ' + needed + '. -5 poin.', 'bad');
+      sWrong(); updateHUD();
+    }
+  }
+
+  var last = 0;
+  function loop(ts) {
+    requestAnimationFrame(loop);
+    var dt = Math.min(0.05, (ts - last) / 1000 || 0.016); last = ts;
+    if (state === 'playing') {
+      var speed = 260;
+      if (keys['ArrowLeft'] || keys['a'] || keys['A']) catcher.x -= speed * dt;
+      if (keys['ArrowRight'] || keys['d'] || keys['D']) catcher.x += speed * dt;
+      if (catcher.targetX !== null) {
+        var diff = catcher.targetX - (catcher.x + catcher.w / 2);
+        catcher.x += diff * Math.min(1, dt * 14);
+        if (Math.abs(diff) < 2) catcher.targetX = null;
+      }
+      catcher.x = Math.max(0, Math.min(W - catcher.w, catcher.x));
+      spawnAcc += dt * 1000;
+      var interval = Math.max(380, 950 - level * 70);
+      if (spawnAcc >= interval) { spawnAcc = 0; spawnLetter(); }
+      if (mode === 'timed') {
+        timeAcc += dt; timeLeft -= dt;
+        if (timeLeft <= 0) { timeLeft = 0; updateHUD(); draw(); gameOver('Waktu habis! Kamu menyelesaikan ' + wordsDone + ' kata.'); return; }
+        updateHUD();
+      }
+      for (var i = letters.length - 1; i >= 0; i--) {
+        var l = letters[i]; l.y += l.vy * dt;
+        var cx = catcher.x, cy = catcher.y;
+        if (l.y + l.r >= cy && l.y - l.r <= cy + catcher.h && l.x >= cx - 6 && l.x <= cx + catcher.w + 6) {
+          catchLetter(l); letters.splice(i, 1); continue;
+        }
+        if (l.y - l.r > H) {
+          if (l.ch === currentWord[pos]) {
+            missedCorrect++; lives--; combo = 0; shake = 8;
+            flash = 0.3; flashColor = 'rgba(239,68,68,0.35)';
+            showMsg('💔 Huruf benar ' + l.ch + ' lolos! -1 nyawa.', 'bad');
+            sWrong(); updateHUD();
+            if (lives <= 0) { draw(); gameOver('Nyawa habis! Kamu menyelesaikan ' + wordsDone + ' kata.'); return; }
+          }
+          letters.splice(i, 1);
+        }
+      }
+    }
+    draw();
+  }
+  function draw() {
+    ctx.clearRect(0, 0, W, H);
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#0b1030'); g.addColorStop(1, '#1b2350');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    for (var s = 0; s < 24; s++) {
+      var sx = (s * 67) % W, sy = (s * 41) % 200;
+      ctx.fillRect(sx, sy, 2, 2);
+    }
+    var ox = shake ? (Math.random() - 0.5) * shake : 0;
+    if (shake > 0) shake *= 0.85;
+    ctx.save(); ctx.translate(ox, 0);
+    for (var i = 0; i < letters.length; i++) {
+      var l = letters[i];
+      ctx.beginPath(); ctx.arc(l.x, l.y, l.r, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff7d6'; ctx.fill();
+      ctx.lineWidth = 3; ctx.strokeStyle = '#f59e0b'; ctx.stroke();
+      ctx.fillStyle = '#111827'; ctx.font = '900 22px system-ui, Arial, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(l.ch, l.x, l.y + 1);
+    }
+    var cx = catcher.x;
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    if (ctx.roundRect) { ctx.roundRect(cx, catcher.y, catcher.w, catcher.h, 8); } else { ctx.rect(cx, catcher.y, catcher.w, catcher.h); }
+    ctx.fill();
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(cx + 6, catcher.y + 4, catcher.w - 12, 4);
+    ctx.fillStyle = '#fff'; ctx.font = '900 13px system-ui, Arial, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('🧺 TANGKAP', cx + catcher.w / 2, catcher.y + 15);
+    ctx.restore();
+    if (flash > 0) {
+      ctx.fillStyle = flashColor; ctx.fillRect(0, 0, W, H);
+      flash -= 0.016;
+    }
+    if (state === 'start') {
+      ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.font = '700 15px system-ui, Arial, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('Pilih mode untuk mulai bermain', W / 2, H / 2);
+    }
+  }
+
+  function pointerX(e) {
+    var rect = canvas.getBoundingClientRect();
+    var clientX = e.touches ? e.touches[0].clientX : e.clientX;
+    return (clientX - rect.left) * (W / rect.width);
+  }
+  canvas.addEventListener('pointermove', function (e) { if (state === 'playing') catcher.targetX = pointerX(e); });
+  canvas.addEventListener('pointerdown', function (e) { if (state === 'playing') catcher.targetX = pointerX(e); });
+  canvas.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+  document.addEventListener('keydown', function (e) {
+    keys[e.key] = true;
+    if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') { if (state === 'playing') pauseGame(); else if (state === 'paused') resumeGame(); }
+    if (e.key === 'm' || e.key === 'M') toggleSound();
+    if (e.key === 'Enter' && (state === 'start' || state === 'over')) startGame('timed');
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') e.preventDefault();
+  });
+  document.addEventListener('keyup', function (e) { keys[e.key] = false; });
+
+  function toggleSound() {
+    soundOn = !soundOn;
+    el('btnSound').textContent = soundOn ? '🔊 Suara: Nyala' : '🔇 Suara: Mati';
+    if (soundOn) beep(660, 0.08, 'sine');
+  }
+
+  el('btnTimed').addEventListener('click', function () { startGame('timed'); });
+  el('btnRelax').addEventListener('click', function () { startGame('relax'); });
+  el('btnPause').addEventListener('click', function () { if (state === 'playing') pauseGame(); else if (state === 'paused') resumeGame(); });
+  el('btnResume').addEventListener('click', resumeGame);
+  el('btnRestart').addEventListener('click', function () { startGame(mode); });
+  el('btnRestartPause').addEventListener('click', function () { el('pauseOverlay').classList.add('hidden'); startGame(mode); });
+  el('btnSound').addEventListener('click', toggleSound);
+  el('btnAgain').addEventListener('click', function () { startGame(mode); });
+  el('btnMenu').addEventListener('click', function () {
+    state = 'start'; letters = [];
+    el('overOverlay').classList.add('hidden');
+    el('startOverlay').classList.remove('hidden');
+    el('bestStart').textContent = best;
+    showMsg('Pilih mode di bawah untuk mulai.', 'info');
+  });
+
+  updateHUD(); renderBlanks();
+  el('category').textContent = 'Pilih mode dulu';
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
