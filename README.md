@@ -38,6 +38,15 @@ Tombol di bawah game: Jeda, Suara, Ulangi. Layar akhir menampilkan skor, jumlah 
 
 Ini bukan Wordle clone. Tantangannya bukan menebak kata dari petunjuk warna, tapi **refleks + ejaan berurutan di bawah tekanan**: kamu harus membaca huruf yang jatuh, membandingkannya dengan huruf berikutnya yang dibutuhkan, memutuskan dalam sepersekian detik apakah huruf itu ditangkap atau dibiarkan jatuh, sambil menjaga kombo dan nyawa. Huruf salah terlihat sama dengan huruf benar — hanya hurufnya yang membedakan — jadi pemain harus benar-benar membaca, bukan sekadar bereaksi. Level naik mengubah kecepatan dan panjang kata, jadi permainan tidak membosankan.
 
+## Riwayat perubahan
+
+- **v1.1 — 7 Desember 2026**: game otomatis jeda saat jendela browser kehilangan fokus (tombol keyboard tidak lagi "nyangkut"); label skor terbaik diperbaiki karena skor tersimpan di browser, bukan hanya satu sesi; dokumentasi uji main ditambahkan.
+- **v1.0 — 6 Desember 2026**: rilis awal — 133 kata, 8 kategori, Mode 60 Detik dan Mode Santai.
+
+## Catatan uji main
+
+Game ini sudah dimainkan langsung di HP Android dari file `index.html` (6 Desember 2026): layar mulai, layar bermain, dan layar akhir semuanya tampil benar, dan tangkapan layar asli dari uji main itu ada di `screenshots/` (1-start, 2-play, 3-end). Skor terbaik disimpan di browser (`localStorage`, kunci `kataJatuhBest`) sehingga tetap ada saat file dibuka lagi.
+
 ## Run it
 
 ```sh
