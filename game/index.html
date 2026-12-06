@@ -98,7 +98,7 @@
         <p><b>Kontrol:</b> geser jari / gerakkan mouse, atau tombol ← → / A D. P = jeda, M = suara.</p>
         <button class="primary modebtn" id="btnTimed">⏱️ Mode 60 Detik — kejar skor!</button>
         <button class="go modebtn" id="btnRelax">🌿 Mode Santai — tanpa timer</button>
-        <p style="font-size:12px;color:#64748b">Skor terbaik sesi ini: <b id="bestStart">0</b></p>
+        <p style="font-size:12px;color:#64748b">Skor terbaik (tersimpan di browser ini): <b id="bestStart">0</b></p>
       </div>
     </div>
 
@@ -425,6 +425,12 @@
     if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') e.preventDefault();
   });
   document.addEventListener('keyup', function (e) { keys[e.key] = false; });
+  // Kalau jendela kehilangan fokus (mis. pindah aplikasi), tombol keyboard bisa
+  // "nyangkut" dan game terus jalan: bersihkan tombol dan jeda game.
+  window.addEventListener('blur', function () {
+    keys = {};
+    if (state === 'playing') pauseGame();
+  });
 
   function toggleSound() {
     soundOn = !soundOn;
